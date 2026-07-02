@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutrIA — Sua Nutricionista Virtual</title>
+<style>
+  :root {
+    --green: #27AE60;
+    --green-dark: #1E8449;
+    --green-bg: #EAF7EF;
+    --gray-bg: #F7F7F5;
+    --text-dark: #2D2D2D;
+    --text-gray: #6B6B6B;
+    --white: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(180deg, var(--green-bg) 0%, var(--white) 320px);
+    color: var(--text-dark);
+    min-height: 100vh;
+  }
+  .app { max-width: 560px; margin: 0 auto; padding: 0 16px 40px; }
+  header.top {
+    display: flex; align-items: center; gap: 10px;
+    padding: 20px 0 14px;
+  }
+  .logo-badge {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--green); display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 700; font-size: 18px; flex-shrink: 0;
+  }
+  header.top h1 { font-size: 20px; margin: 0; color: var(--green-dark); }
+  header.top p { margin: 0; font-size: 12.5px; color: var(--text-gray); }
+
+  .card {
+    background: var(--white);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 14px rgba(30,132,73,0.08);
+    margin-bottom: 16px;
+  }
+  .card h2 { font-size: 16px; margin: 0 0 12px; color: var(--green-dark); }
+  label { display:block; font-size: 13px; font-weight:600; margin: 12px 0 6px; color: var(--text-dark); }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; padding: 11px 12px; border-radius: 10px; border: 1.5px solid #E0E0DC;
+    font-size: 14.5px; font-family: inherit; background: var(--gray-bg); color: var(--text-dark);
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  button.primary {
+    width: 100%; margin-top: 16px; padding: 13px; border: none; border-radius: 12px;
+    background: var(--green); color: white; font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: background .15s;
+  }
+  button.primary:hover { background: var(--green-dark); }
+  button.ghost {
+    background: var(--green-bg); color: var(--green-dark); border: none; border-radius: 10px;
+    padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; margin: 4px 6px 0 0;
+  }
+  button.ghost:hover { background: #d9f0e2; }
+
+  .chat-window {
+    display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; padding: 4px 2px;
+  }
+  .bubble {
+    padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45; max-width: 86%;
+    white-space: pre-line;
+  }
+  .bubble.bot { background: var(--green); color: white; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .bubble.user { background: var(--gray-bg); color: var(--text-dark); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .quick-actions { margin-top: 10px; }
+  .chat-input-row { display:flex; gap:8px; margin-top: 14px; }
+  .chat-input-row input { flex:1; }
+  .chat-input-row button {
+    background: var(--green); color:white; border:none; border-radius: 10px; padding: 0 18px; font-weight:700; cursor:pointer;
+  }
+  .tag {
+    display:inline-block; font-size: 11px; font-weight:700; color: var(--green-dark);
+    background: var(--green-bg); padding: 3px 9px; border-radius: 999px; margin-bottom: 8px;
+  }
+  .footer-note {
+    font-size: 11px; color: var(--text-gray); text-align:center; margin-top: 18px; line-height:1.5;
+  }
+  .hidden { display:none !important; }
+  .history-item {
+    border-bottom: 1px solid #EFEFEC; padding: 10px 0; font-size: 13.5px;
+  }
+  .history-item:last-child { border-bottom:none; }
+  .history-item .h-date { color: var(--text-gray); font-size: 11.5px; }
+  .tabs { display:flex; gap:8px; margin-bottom: 14px; }
+  .tab-btn {
+    flex:1; padding: 10px; text-align:center; border-radius: 10px; background: var(--gray-bg);
+    font-size: 13px; font-weight:700; color: var(--text-gray); cursor:pointer; border:none;
+  }
+  .tab-btn.active { background: var(--green); color: white; }
+  .section { display:none; }
+  .section.active { display:block; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="logo-badge">N</div>
+    <div>
+      <h1>NutrIA</h1>
+      <p>Sua nutricionista virtual · by Ana Ferreira</p>
+    </div>
+  </header>
+
+  <!-- ONBOARDING -->
+  <div id="onboarding" class="card">
+    <span class="tag">PRIMEIRO ACESSO</span>
+    <h2>Vamos te conhecer rapidinho</h2>
+    <label>Como podemos te chamar?</label>
+    <input type="text" id="ob-nome" placeholder="Seu nome">
+
+    <label>Qual é o seu objetivo?</label>
+    <select id="ob-objetivo">
+      <option value="emagrecer">Emagrecer</option>
+      <option value="manter">Manter o peso</option>
+      <option value="energia">Ter mais energia no dia a dia</option>
+    </select>
+
+    <label>Peso atual (kg)</label>
+    <input type="number" id="ob-peso" placeholder="Ex: 68">
+
+    <label>Altura (cm)</label>
+    <input type="number" id="ob-altura" placeholder="Ex: 165">
+
+    <label>Alguma restrição alimentar? (opcional)</label>
+    <input type="text" id="ob-restricao" placeholder="Ex: sem lactose, vegetariana...">
+
+    <button class="primary" onclick="finishOnboarding()">Continuar</button>
+  </div>
+
+  <!-- ONBOARDING PASSO 2: PREFERENCIAS -->
+  <div id="onboarding-prefs" class="card hidden">
+    <span class="tag">QUASE LÁ</span>
+    <h2>Agora me conta suas preferências</h2>
+    <p style="font-size:13px; color:var(--text-gray); margin-top:-6px;">
+      Isso vai ser usado pra montar todos os seus cardápios daqui pra frente.
+    </p>
+
+    <label>O que você gosta de comer?</label>
+    <input type="text" id="ob2-gosta" placeholder="Ex: frango, batata doce, morango...">
+
+    <label>O que você não gosta / quer evitar?</label>
+    <input type="text" id="ob2-evitar" placeholder="Ex: peixe, leite, cebola...">
+
+    <label>Quer algo específico no café da manhã?</label>
+    <input type="text" id="ob2-cafe" placeholder="Ex: sempre com café, sempre com fruta...">
+
+    <label>Quer algo específico no almoço?</label>
+    <input type="text" id="ob2-almoco" placeholder="Ex: sempre com arroz integral...">
+
+    <label>Quer algo específico no lanche?</label>
+    <input type="text" id="ob2-lanche" placeholder="Ex: sempre com castanhas...">
+
+    <label>Quer algo específico no jantar?</label>
+    <input type="text" id="ob2-jantar" placeholder="Ex: sempre leve, sem carboidrato...">
+
+    <label>Observações extras (opcional)</label>
+    <textarea id="ob2-obs" placeholder="Ex: sou vegetariana, quero mais proteína, sem glúten..."></textarea>
+
+    <button class="primary" onclick="finishOnboardingPrefs()">Salvar e começar a usar a NutrIA</button>
+  </div>
+
+  <!-- APP PRINCIPAL -->
+  <div id="app-main" class="hidden">
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="chat" onclick="switchTab('chat')">Chat</button>
+      <button class="tab-btn" data-tab="preferencias" onclick="switchTab('preferencias')">Preferências</button>
+      <button class="tab-btn" data-tab="historico" onclick="switchTab('historico')">Histórico</button>
+    </div>
+
+    <!-- CHAT -->
+    <div id="tab-chat" class="section active">
+      <div class="card">
+        <h2>Converse com a NutrIA</h2>
+        <div class="chat-window" id="chat-window"></div>
+
+        <div class="quick-actions">
+          <button class="ghost" onclick="quickAction('calorias')">📊 Calcular calorias</button>
+          <button class="ghost" onclick="quickAction('cardapio')">🥗 Cardápio de hoje</button>
+          <button class="ghost" onclick="quickAction('dica')">💡 Dica do dia</button>
+          <button class="ghost" onclick="switchTab('preferencias')">✏️ Personalizar cardápio</button>
+        </div>
+
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" placeholder="Ex: comi arroz, feijão e frango grelhado">
+          <button onclick="sendChat()">Enviar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREFERENCIAS -->
+    <div id="tab-preferencias" class="section">
+      <div class="card">
+        <h2>Personalize seu cardápio</h2>
+        <p style="font-size:13px; color:var(--text-gray); margin-top:-6px;">
+          Conte pra NutrIA o que você gosta, o que quer evitar e qualquer observação — o cardápio de hoje
+          vai levar isso em conta.
+        </p>
+
+        <label>O que você gosta de comer?</label>
+        <input type="text" id="pref-gosta" placeholder="Ex: frango, batata doce, morango...">
+
+        <label>O que prefere evitar?</label>
+        <input type="text" id="pref-evitar" placeholder="Ex: peixe, leite, cebola...">
+
+        <label>Quer algo específico no café da manhã?</label>
+        <input type="text" id="pref-cafe" placeholder="Ex: sempre com café, sempre com fruta...">
+
+        <label>Quer algo específico no almoço?</label>
+        <input type="text" id="pref-almoco" placeholder="Ex: sempre com arroz integral...">
+
+        <label>Quer algo específico no lanche?</label>
+        <input type="text" id="pref-lanche" placeholder="Ex: sempre com castanhas...">
+
+        <label>Quer algo específico no jantar?</label>
+        <input type="text" id="pref-jantar" placeholder="Ex: sempre leve, sem carboidrato...">
+
+        <label>Observações (ex: sem glúten, mais proteína, vegetariana, quero acrescentar algo)</label>
+        <textarea id="pref-obs" placeholder="Ex: sou vegetariana, quero mais proteína no jantar, quero acrescentar castanhas todo dia..."></textarea>
+
+        <button class="primary" onclick="savePrefs()">Salvar preferências</button>
+      </div>
+    </div>
+
+    <!-- HISTORICO -->
+    <div id="tab-historico" class="section">
+      <div class="card">
+        <h2>Seu histórico</h2>
+        <div id="history-list"><p style="color:var(--text-gray); font-size:13.5px;">Ainda não há registros. Use o chat para calcular calorias ou gerar seu cardápio do dia.</p></div>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      As informações fornecidas pela NutrIA são estimativas geradas automaticamente e não substituem
+      o acompanhamento de um nutricionista.
+    </p>
+  </div>
+
+</div>
+
+<script>
+/* ------------------------------------------------------------------ */
+/* BASE DE ALIMENTOS (estimativas por porção usual)                    */
+/* ------------------------------------------------------------------ */
+const FOOD_DB = [
+  { k: ["arroz branco","arroz"], kcal: 130, p: 2.5, c: 28, f: 0.3, portion: "100g (4 col. sopa)" },
+  { k: ["arroz integral"], kcal: 124, p: 2.6, c: 26, f: 1.0, portion: "100g" },
+  { k: ["feijão"], kcal: 90, p: 5, c: 16, f: 0.5, portion: "100g (1 concha)" },
+  { k: ["frango grelhado","peito de frango","frango"], kcal: 165, p: 31, c: 0, f: 3.6, portion: "100g" },
+  { k: ["carne moída","carne bovina","carne vermelha","bife"], kcal: 250, p: 26, c: 0, f: 17, portion: "100g" },
+  { k: ["peixe","tilápia","salmão"], kcal: 150, p: 22, c: 0, f: 7, portion: "100g" },
+  { k: ["ovo cozido","ovo"], kcal: 78, p: 6.5, c: 0.6, f: 5.3, portion: "1 unidade" },
+  { k: ["batata doce"], kcal: 86, p: 1.6, c: 20, f: 0.1, portion: "100g" },
+  { k: ["batata frita"], kcal: 312, p: 3.4, c: 41, f: 15, portion: "100g" },
+  { k: ["mandioca","aipim","macaxeira"], kcal: 125, p: 0.6, c: 30, f: 0.3, portion: "100g" },
+  { k: ["pão integral"], kcal: 69, p: 3.6, c: 12, f: 1, portion: "1 fatia" },
+  { k: ["pão francês","pão"], kcal: 135, p: 4, c: 28, f: 1, portion: "1 unidade" },
+  { k: ["tapioca"], kcal: 130, p: 0.2, c: 32, f: 0, portion: "1 unidade média" },
+  { k: ["queijo branco","queijo minas"], kcal: 90, p: 8, c: 2, f: 5.5, portion: "50g" },
+  { k: ["queijo","mussarela"], kcal: 113, p: 7, c: 1, f: 9, portion: "30g" },
+  { k: ["iogurte natural"], kcal: 61, p: 3.5, c: 4.7, f: 3.3, portion: "170g" },
+  { k: ["iogurte grego"], kcal: 97, p: 9, c: 3.6, f: 5, portion: "170g" },
+  { k: ["leite"], kcal: 61, p: 3.2, c: 4.8, f: 3.3, portion: "200ml" },
+  { k: ["aveia"], kcal: 68, p: 2.4, c: 12, f: 1.4, portion: "2 col. sopa (20g)" },
+  { k: ["granola"], kcal: 95, p: 2.5, c: 15, f: 3, portion: "25g" },
+  { k: ["banana"], kcal: 89, p: 1.1, c: 23, f: 0.3, portion: "1 unidade" },
+  { k: ["maçã"], kcal: 95, p: 0.5, c: 25, f: 0.3, portion: "1 unidade" },
+  { k: ["mamão"], kcal: 59, p: 0.6, c: 15, f: 0.2, portion: "1 fatia (150g)" },
+  { k: ["morango","frutas vermelhas"], kcal: 32, p: 0.7, c: 7.7, f: 0.3, portion: "100g" },
+  { k: ["abacate"], kcal: 160, p: 2, c: 8.5, f: 15, portion: "100g" },
+  { k: ["abacaxi"], kcal: 50, p: 0.5, c: 13, f: 0.1, portion: "100g" },
+  { k: ["manga"], kcal: 60, p: 0.8, c: 15, f: 0.4, portion: "100g" },
+  { k: ["salada","alface","rúcula","folhas"], kcal: 15, p: 1.3, c: 2.9, f: 0.2, portion: "1 prato (100g)" },
+  { k: ["tomate"], kcal: 18, p: 0.9, c: 3.9, f: 0.2, portion: "1 unidade" },
+  { k: ["pepino"], kcal: 15, p: 0.7, c: 3.6, f: 0.1, portion: "100g" },
+  { k: ["cenoura"], kcal: 41, p: 0.9, c: 10, f: 0.2, portion: "100g" },
+  { k: ["brócolis"], kcal: 34, p: 2.8, c: 7, f: 0.4, portion: "100g" },
+  { k: ["grão de bico","grao de bico"], kcal: 164, p: 8.9, c: 27, f: 2.6, portion: "100g" },
+  { k: ["lentilha"], kcal: 116, p: 9, c: 20, f: 0.4, portion: "100g" },
+  { k: ["quinoa"], kcal: 120, p: 4.4, c: 21, f: 1.9, portion: "100g" },
+  { k: ["milho"], kcal: 96, p: 3.4, c: 21, f: 1.2, portion: "100g" },
+  { k: ["ervilha"], kcal: 81, p: 5.4, c: 14, f: 0.4, portion: "100g" },
+  { k: ["azeite"], kcal: 90, p: 0, c: 0, f: 10, portion: "1 col. sopa" },
+  { k: ["castanha","castanhas","nozes","amendoim"], kcal: 175, p: 5, c: 6, f: 15, portion: "30g" },
+  { k: ["pasta de amendoim"], kcal: 95, p: 4, c: 3.5, f: 8, portion: "1 col. sopa" },
+  { k: ["mel"], kcal: 64, p: 0.1, c: 17, f: 0, portion: "1 col. sopa" },
+  { k: ["chocolate"], kcal: 155, p: 1.4, c: 17, f: 8.7, portion: "30g" },
+  { k: ["refrigerante"], kcal: 140, p: 0, c: 36, f: 0, portion: "1 lata (350ml)" },
+  { k: ["suco de laranja","suco"], kcal: 110, p: 1.7, c: 26, f: 0.5, portion: "1 copo (250ml)" },
+  { k: ["vitamina","whey"], kcal: 150, p: 20, c: 8, f: 3, portion: "1 copo (300ml)" },
+  { k: ["pizza"], kcal: 266, p: 11, c: 33, f: 10, portion: "1 fatia" },
+  { k: ["hambúrguer","hamburguer"], kcal: 295, p: 17, c: 24, f: 15, portion: "1 unidade" },
+  { k: ["macarrão","massa"], kcal: 158, p: 5.8, c: 31, f: 0.9, portion: "100g cozido" },
+  { k: ["sopa de legumes","sopa"], kcal: 90, p: 4, c: 14, f: 2, portion: "1 prato (300ml)" },
+  { k: ["omelete"], kcal: 154, p: 11, c: 1.5, f: 11, portion: "2 ovos" },
+];
+
+/* ------------------------------------------------------------------ */
+/* CONTEUDO ROTATIVO — mesmo estilo do Cardápio de 30 Dias             */
+/* ------------------------------------------------------------------ */
+const BREAKFASTS = [
+  "Omelete de 2 claras (60g) + 1 gema (15g) com espinafre (30g) e 1 fatia de pão integral (25g)",
+  "Iogurte natural (170g) com granola sem açúcar (20g) e frutas vermelhas (50g)",
+  "Vitamina de banana (100g) com aveia (20g), canela e leite vegetal (200ml)",
+  "Tapioca (60g de goma) recheada com queijo branco (30g) e tomate (30g)",
+  "Panqueca fit de banana (100g) e ovos (2 un., 100g) com fio de mel (10g)",
+  "Overnight oats: aveia (40g), chia (10g), leite (150ml) e frutas picadas (50g)",
+  "Ovos mexidos (2 un., 100g) com abacate amassado (50g) e torrada integral (25g)",
+  "Smoothie verde detox: couve (30g), abacaxi (100g) e gengibre",
+  "Pão integral (25g) com pasta de amendoim (15g) e banana fatiada (50g)",
+  "Cuscuz de milho (100g) com ovo cozido (50g) e queijo coalho grelhado (30g)",
+];
+const SALADS = [
+  "Salada Refrescante com Molho Cítrico","Salada Caprese","Salada Caesar com Molho Original",
+  "Salada Big Mac com Molho Especial","Salada Mediterrânea com Molho Agridoce","Salada Toscana com Molho Siciliano",
+  "Salada Grega com Azeitonas e Queijo Feta","Salada Mexicana com Milho e Pimentão","Salada Oriental com Gergelim",
+  "Salada de Quinoa com Grão-de-Bico","Salada Tropical de Manga","Salada Waldorf Fit com Maçã e Nozes",
+  "Salada de Atum com Ervilha e Milho","Salada Thai com Amendoim e Limão","Salada de Lentilha com Legumes Assados",
+  "Salada Rústica com Queijo de Cabra","Salada de Salmão Defumado","Salada Primavera com Legumes Coloridos",
+  "Salada Arco-Íris com Molho Tahine","Salada de Grão-de-Bico com Páprica","Salada Caipira com Bacon e Milho",
+  "Salada de Espinafre com Morango e Nozes","Salada Oriental de Repolho Roxo","Salada de Brócolis com Bacon",
+  "Salada de Milho com Ervilha e Cenoura","Salada Verde Detox com Limão e Hortelã","Salada de Beterraba com Nozes",
+  "Salada Mediterrânea de Grão-de-Bico","Salada de Rúcula com Parmesão","Salada Tropical com Abacaxi e Hortelã",
+].map(s => s + " (porção de 250g)");
+const SNACKS = [
+  "1 fruta (100g) + 10 castanhas (15g)","Iogurte proteico (170g) com canela","Mix de castanhas (30g)","Vitamina de whey (1 dose, 30g) com água (200ml)",
+  "1 ovo cozido (50g) + 1 fruta (100g)","Palitos de cenoura e pepino (100g) com homus (30g)","Queijo branco (30g) + 2 torradas integrais (20g)",
+  "Smoothie de frutas vermelhas (150g)","Banana (100g) com pasta de amendoim (15g)","Barra de cereal caseira (30g)",
+];
+const DINNERS = [
+  "Sopa de legumes (300ml) com frango desfiado (80g)","Omelete de legumes (2 ovos, 100g + legumes 80g)","Wrap integral (50g) de frango (80g) e alface (30g)",
+  "Peixe grelhado (120g) com legumes no vapor (150g)","Escondidinho fit de batata-doce (200g) com carne moída magra (80g)","Salada morna de grão-de-bico (150g) com legumes assados (100g)",
+  "Sanduíche natural integral (pão 50g + recheio 80g)","Filé de frango grelhado (120g) com purê de couve-flor (150g)","Moqueca fit de peixe (120g) com legumes (100g)",
+  "Risoto de quinoa (150g) com legumes (80g)",
+];
+const TIPS = [
+  "Prepare suas saladas em potes de vidro no domingo — elas duram até 7 dias fresquinhas.",
+  "Beba um copo de água antes de cada refeição, ajuda na saciedade.",
+  "Troque o arroz branco pelo integral no jantar pelo menos 3x por semana.",
+  "Congele porções de frango já grelhado — economiza tempo nos dias corridos.",
+  "Guarde o molho da salada separado e misture só na hora de comer.",
+  "Inclua uma fonte de proteína em todas as refeições, não só no almoço.",
+  "Frutas inteiras saciam mais que sucos — prefira comer a fruta.",
+  "Durma bem: noites mal dormidas aumentam a vontade de comer doces no dia seguinte.",
+  "Mastigue devagar — o cérebro leva cerca de 20 minutos para sentir saciedade.",
+  "Leve sempre um lanche saudável na bolsa para não recorrer a besteiras.",
+];
+
+/* ------------------------------------------------------------------ */
+/* ESTADO / LOCALSTORAGE                                               */
+/* ------------------------------------------------------------------ */
+let profile = null;
+let history = [];
+let prefs = { gosta: "", evitar: "", obs: "", wants: { cafe: "", almoco: "", lanche: "", jantar: "" } };
+
+function normalizePrefs() {
+  if (!prefs.wants) prefs.wants = { cafe: "", almoco: "", lanche: "", jantar: "" };
+}
+
+function loadState() {
+  try {
+    const p = localStorage.getItem("nutriia_profile");
+    const h = localStorage.getItem("nutriia_history");
+    const pr = localStorage.getItem("nutriia_prefs");
+    if (p) profile = JSON.parse(p);
+    if (h) history = JSON.parse(h);
+    if (pr) prefs = JSON.parse(pr);
+    normalizePrefs();
+  } catch(e) {}
+}
+function saveProfile() { localStorage.setItem("nutriia_profile", JSON.stringify(profile)); }
+function saveHistory() { localStorage.setItem("nutriia_history", JSON.stringify(history)); }
+function savePrefsState() { localStorage.setItem("nutriia_prefs", JSON.stringify(prefs)); }
+
+function savePrefs() {
+  prefs = {
+    gosta: document.getElementById("pref-gosta").value.trim(),
+    evitar: document.getElementById("pref-evitar").value.trim(),
+    obs: document.getElementById("pref-obs").value.trim(),
+    wants: {
+      cafe: document.getElementById("pref-cafe").value.trim(),
+      almoco: document.getElementById("pref-almoco").value.trim(),
+      lanche: document.getElementById("pref-lanche").value.trim(),
+      jantar: document.getElementById("pref-jantar").value.trim(),
+    },
+  };
+  savePrefsState();
+  switchTab("chat");
+  botSay("Preferências salvas! A partir de agora seu cardápio do dia já vai considerar isso. Toca em '🥗 Cardápio de hoje' pra ver.");
+}
+
+function fillPrefsForm() {
+  normalizePrefs();
+  const map = {
+    "pref-gosta": prefs.gosta, "pref-evitar": prefs.evitar, "pref-obs": prefs.obs,
+    "pref-cafe": prefs.wants.cafe, "pref-almoco": prefs.wants.almoco,
+    "pref-lanche": prefs.wants.lanche, "pref-jantar": prefs.wants.jantar,
+  };
+  Object.keys(map).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = map[id] || "";
+  });
+}
+
+function addHistory(type, summary) {
+  history.unshift({ type, summary, date: new Date().toLocaleDateString("pt-BR") });
+  history = history.slice(0, 30);
+  saveHistory();
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = document.getElementById("history-list");
+  if (!history.length) {
+    el.innerHTML = '<p style="color:var(--text-gray); font-size:13.5px;">Ainda não há registros. Use o chat para calcular calorias ou gerar seu cardápio do dia.</p>';
+    return;
+  }
+  el.innerHTML = history.map(h => `
+    <div class="history-item">
+      <div class="h-date">${h.date} · ${h.type}</div>
+      <div>${h.summary}</div>
+    </div>
+  `).join("");
+}
+
+/* ------------------------------------------------------------------ */
+/* ONBOARDING                                                          */
+/* ------------------------------------------------------------------ */
+function finishOnboarding() {
+  const nome = document.getElementById("ob-nome").value.trim() || "";
+  const objetivo = document.getElementById("ob-objetivo").value;
+  const peso = document.getElementById("ob-peso").value;
+  const altura = document.getElementById("ob-altura").value;
+  const restricao = document.getElementById("ob-restricao").value.trim();
+
+  profile = { nome, objetivo, peso, altura, restricao };
+  saveProfile();
+
+  document.getElementById("onboarding").classList.add("hidden");
+  document.getElementById("onboarding-prefs").classList.remove("hidden");
+}
+
+function finishOnboardingPrefs() {
+  prefs = {
+    gosta: document.getElementById("ob2-gosta").value.trim(),
+    evitar: document.getElementById("ob2-evitar").value.trim(),
+    obs: document.getElementById("ob2-obs").value.trim(),
+    wants: {
+      cafe: document.getElementById("ob2-cafe").value.trim(),
+      almoco: document.getElementById("ob2-almoco").value.trim(),
+      lanche: document.getElementById("ob2-lanche").value.trim(),
+      jantar: document.getElementById("ob2-jantar").value.trim(),
+    },
+  };
+  savePrefsState();
+  document.getElementById("onboarding-prefs").classList.add("hidden");
+  showApp();
+}
+
+function showApp() {
+  document.getElementById("onboarding").classList.add("hidden");
+  document.getElementById("onboarding-prefs").classList.add("hidden");
+  document.getElementById("app-main").classList.remove("hidden");
+  fillPrefsForm();
+  const greetName = profile.nome ? profile.nome : "";
+  botSay(`Oi${greetName ? ", " + greetName : ""}! Eu sou a NutrIA 🌿 Posso calcular calorias do que você comeu, montar o cardápio personalizado do seu dia ou te dar uma dica rápida. É só usar os botões abaixo ou me contar o que comeu.`);
+}
+
+/* ------------------------------------------------------------------ */
+/* TABS                                                                 */
+/* ------------------------------------------------------------------ */
+function switchTab(tab) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.getElementById("tab-chat").classList.toggle("active", tab === "chat");
+  document.getElementById("tab-preferencias").classList.toggle("active", tab === "preferencias");
+  document.getElementById("tab-historico").classList.toggle("active", tab === "historico");
+}
+
+/* ------------------------------------------------------------------ */
+/* CHAT                                                                 */
+/* ------------------------------------------------------------------ */
+function botSay(text) { appendBubble(text, "bot"); }
+function userSay(text) { appendBubble(text, "user"); }
+
+function appendBubble(text, who) {
+  const win = document.getElementById("chat-window");
+  const div = document.createElement("div");
+  div.className = "bubble " + who;
+  div.textContent = text;
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+}
+
+function normalize(str) {
+  return str.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+function calcCalories(text) {
+  const norm = normalize(text);
+  let total = { kcal: 0, p: 0, c: 0, f: 0 };
+  let found = [];
+  FOOD_DB.forEach(item => {
+    for (const kw of item.k) {
+      if (norm.includes(normalize(kw))) {
+        total.kcal += item.kcal; total.p += item.p; total.c += item.c; total.f += item.f;
+        found.push(`${kw} (~${item.kcal} kcal, porção ${item.portion})`);
+        break;
+      }
+    }
+  });
+  return { total, found };
+}
+
+function dayIndexToday() {
+  return new Date().getDate() - 1; // 0-30
+}
+
+function buildAvoidList() {
+  const avoid = [];
+  if (prefs.evitar) avoid.push(...normalize(prefs.evitar).split(/[,;]+/).map(s => s.trim()).filter(Boolean));
+  const obsNorm = prefs.obs ? normalize(prefs.obs) : "";
+  if (obsNorm.includes("vegetarian")) avoid.push("frango", "peixe", "carne", "bacon", "camarao", "atum", "salmao", "tilapia");
+  if (obsNorm.includes("sem gluten") || obsNorm.includes("gluten")) avoid.push("pão integral", "pão francês", "torradas integrais", "cuscuz");
+  if (obsNorm.includes("sem lactose") || obsNorm.includes("lactose")) avoid.push("queijo", "iogurte", "leite");
+  return avoid;
+}
+
+function pickAvoiding(list, startIndex, avoidWords) {
+  for (let step = 0; step < list.length; step++) {
+    const candidate = list[(startIndex + step) % list.length];
+    const normCandidate = normalize(candidate);
+    const conflict = avoidWords.some(w => w && normCandidate.includes(w));
+    if (!conflict) return candidate;
+  }
+  return list[startIndex % list.length]; // se tudo conflitar, devolve o original mesmo
+}
+
+function generateTodayMenu() {
+  normalizePrefs();
+  const i = dayIndexToday();
+  const objetivo = profile && profile.objetivo ? profile.objetivo : "manter";
+  const avoid = buildAvoidList();
+
+  let cafe = pickAvoiding(BREAKFASTS, i, avoid);
+  let salada = pickAvoiding(SALADS, i, avoid);
+  let lanche = pickAvoiding(SNACKS, i + 3, avoid);
+  let jantar = pickAvoiding(DINNERS, i + 6, avoid);
+
+  // acrescenta o que a pessoa pediu especificamente pra cada refeição
+  const w = prefs.wants || {};
+  if (w.cafe) cafe += ` + ${w.cafe} (a seu pedido)`;
+  if (w.lanche) lanche += ` + ${w.lanche} (a seu pedido)`;
+  if (w.jantar) jantar += ` + ${w.jantar} (a seu pedido)`;
+
+  let nota = "";
+  if (objetivo === "emagrecer") nota = "Como seu foco é emagrecer, reduza um pouco o carboidrato do jantar e priorize a proteína.";
+  else if (objetivo === "energia") nota = "Como você quer mais energia, não pule o café da manhã e inclua uma fruta a mais no lanche.";
+  else nota = "Seu objetivo é manter o peso — as porções sugeridas já estão equilibradas.";
+
+  const obsNorm = prefs.obs ? normalize(prefs.obs) : "";
+  const isVeg = obsNorm.includes("vegetarian") || obsNorm.includes("vegan");
+  let proteinSuffix = isVeg
+    ? "100-150g de proteína vegetal (tofu, grão-de-bico ou ovos)"
+    : "100-150g de proteína magra (frango, peixe ou tofu)";
+  if (w.almoco) proteinSuffix += ` + ${w.almoco} (a seu pedido)`;
+
+  const extras = [];
+  if (obsNorm.includes("proteina")) extras.push(`Como você pediu mais proteína, acrescente 1 ovo cozido (50g) ou uma porção extra (80g) de ${isVeg ? "tofu/grão-de-bico" : "frango/tofu"} na refeição principal.`);
+  if (prefs.gosta) extras.push(`Como você gosta de ${prefs.gosta}, sinta-se à vontade pra incluir como acompanhamento extra em alguma refeição.`);
+  if (prefs.obs) extras.push(`Observação registrada: "${prefs.obs}" — já considerada na escolha de hoje.`);
+
+  const extraText = extras.length ? "\n\n" + extras.join("\n") : "";
+
+  return `Cardápio de hoje:\n\n☀️ Café da manhã: ${cafe}\n🥗 Almoço: ${salada} + ${proteinSuffix}\n🍎 Lanche: ${lanche}\n🌙 Jantar: ${jantar}\n\n${nota}${extraText}`;
+}
+
+function getTodayTip() {
+  const i = dayIndexToday();
+  return "Dica do dia: " + TIPS[i % TIPS.length];
+}
+
+function quickAction(type) {
+  if (type === "calorias") {
+    botSay("Me conta o que você comeu (ex: 'arroz, feijão e frango grelhado') que eu calculo pra você.");
+    document.getElementById("chat-input").focus();
+    document.getElementById("chat-input").dataset.mode = "calorias";
+  } else if (type === "cardapio") {
+    const menu = generateTodayMenu();
+    botSay(menu);
+    addHistory("Cardápio", menu.split("\n")[2] + "...");
+  } else if (type === "dica") {
+    const tip = getTodayTip();
+    botSay(tip);
+    addHistory("Dica", tip);
+  }
+}
+
+function sendChat() {
+  const input = document.getElementById("chat-input");
+  const text = input.value.trim();
+  if (!text) return;
+  userSay(text);
+  input.value = "";
+
+  const norm = normalize(text);
+
+  if (norm.includes("cardapio") || norm.includes("dieta") || norm.includes("plano")) {
+    const menu = generateTodayMenu();
+    botSay(menu);
+    addHistory("Cardápio", menu.split("\n")[2] + "...");
+    return;
+  }
+  if (norm.includes("dica")) {
+    const tip = getTodayTip();
+    botSay(tip);
+    addHistory("Dica", tip);
+    return;
+  }
+
+  const { total, found } = calcCalories(text);
+  if (found.length > 0) {
+    const resp = `Encontrei:\n${found.map(f => "• " + f).join("\n")}\n\nTotal estimado: ~${Math.round(total.kcal)} kcal\nProteína: ${total.p.toFixed(1)}g · Carboidrato: ${total.c.toFixed(1)}g · Gordura: ${total.f.toFixed(1)}g\n\nEssa é uma estimativa aproximada, pode variar conforme o tamanho da porção.`;
+    botSay(resp);
+    addHistory("Calorias", `~${Math.round(total.kcal)} kcal`);
+  } else {
+    botSay("Não reconheci nenhum alimento específico nessa frase. Tente descrever de forma simples, tipo: 'comi arroz, feijão e frango grelhado' — ou use os botões acima para gerar seu cardápio ou receber uma dica.");
+  }
+}
+
+document.getElementById("chat-input").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") sendChat();
+});
+
+/* ------------------------------------------------------------------ */
+/* INICIALIZACAO                                                       */
+/* ------------------------------------------------------------------ */
+loadState();
+if (profile) {
+  document.getElementById("onboarding").classList.add("hidden");
+  document.getElementById("app-main").classList.remove("hidden");
+  renderHistory();
+  fillPrefsForm();
+  botSay(`Bem-vinda de volta${profile.nome ? ", " + profile.nome : ""}! Use os botões abaixo ou me conte o que comeu.`);
+} else {
+  renderHistory();
+}
+</script>
+</body>
+</html>
